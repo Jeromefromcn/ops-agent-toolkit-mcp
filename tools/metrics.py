@@ -6,6 +6,13 @@ from audit import audited
 from settings import HTTP_TIMEOUT_SECONDS, PROMETHEUS_URL
 
 
+def build_query(service: str, metric_name: str) -> str:
+    # Prometheus discovers business pods via kubernetes_sd and labels each
+    # series with `service` (the pod's app label) — see docker-gitops
+    # k3s/apps/lab-environment/k8s/configmaps.yaml.
+    return f'{metric_name}{{service="{service}"}}'
+
+
 @audited
 async def query_metric(
     service: str,
@@ -18,9 +25,7 @@ async def query_metric(
     the raw time series."""
     now = time.time()
     start = now - minutes_ago * 60
-    # Prometheus scrapes instances as "<service>:<port>" (see
-    # lab-environment/observability/prometheus/prometheus.yml).
-    query = f'{metric_name}{{instance=~"^{service}:.*"}}'
+    query = build_query(service, metric_name)
     params = {"query": query, "start": start, "end": now, "step": "15s"}
 
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as client:

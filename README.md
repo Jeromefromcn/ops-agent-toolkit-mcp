@@ -7,9 +7,9 @@ MCP server exposing read-only ops tools to an agent troubleshooting the [`lab-en
 | Tool | Backend | Purpose |
 |---|---|---|
 | `search_logs(service, keyword, minutes_ago)` | Loki | Search service logs by keyword and time window |
-| `query_metric(service, metric_name, minutes_ago)` | Prometheus | Get a metric's summary (mean/peak/threshold), not raw series |
+| `query_metric(service, metric_name, minutes_ago)` | Prometheus | Get a metric's summary (mean/peak/threshold), not raw series (series selected by the `service` label) |
 | `get_trace(trace_id)` / `search_traces(service, error_only)` | Jaeger | Fetch or search distributed traces, formatted as a span tree |
-| `get_service_health(service)` | Consul | Check service registration/health status |
+| `get_service_health(service)` | Kubernetes API | Per-instance readiness and restart counts (EndpointSlices + pods) |
 | `get_service_config(service)` | Consul KV | Read a service's current config |
 | `toggle_chaos_scenario(service, scenario, enabled)` | Consul KV | Enable/disable a fault scenario |
 
