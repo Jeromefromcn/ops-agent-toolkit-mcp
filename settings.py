@@ -1,4 +1,5 @@
 import os
+import sys
 
 # Defaults assume this server runs inside the lab-environment docker-compose
 # network, reaching each backend by service name (see that repo's
@@ -19,6 +20,12 @@ K8S_SA_DIR = os.environ.get("K8S_SA_DIR", "/var/run/secrets/kubernetes.io/servic
 # Service health source: "k8s" (in-cluster API) or "compose" (Spring Boot
 # Actuator over compose DNS). Read once at import; k3s leaves it unset.
 HEALTH_SOURCE = os.environ.get("HEALTH_SOURCE", "k8s")
+if HEALTH_SOURCE not in ("k8s", "compose"):
+    print(
+        f"HEALTH_SOURCE={HEALTH_SOURCE!r} is not 'k8s' or 'compose'; "
+        "falling back to the Kubernetes health source.",
+        file=sys.stderr,
+    )
 
 # Compose service name -> Spring Boot server port (container port, not the
 # host-published port). Ports are declared in each service's application.yml
