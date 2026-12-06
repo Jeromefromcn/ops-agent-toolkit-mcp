@@ -8,7 +8,7 @@ MCP server exposing read-only ops tools (logs, metrics, traces, service discover
 
 ## Health source
 
-`get_service_health` dispatches on `HEALTH_SOURCE` (`k8s` default, `compose` for the compose sandbox). Compose mode uses the `COMPOSE_SERVICE_PORTS` map in `settings.py`; keep it in sync with `lab-environment/docker-compose.yml`.
+`get_service_health` dispatches on `HEALTH_SOURCE` (`k8s` default, `compose` for the compose sandbox). Compose mode uses the `COMPOSE_SERVICE_PORTS` map in `settings.py`; the ports come from each service's `application.yml` in `spring-petclinic-microservices` (most under `on-profile: docker`), not the compose file's host mappings.
 
 ## Cross-repo contract
 

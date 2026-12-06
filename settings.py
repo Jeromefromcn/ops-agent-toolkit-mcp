@@ -21,7 +21,8 @@ K8S_SA_DIR = os.environ.get("K8S_SA_DIR", "/var/run/secrets/kubernetes.io/servic
 HEALTH_SOURCE = os.environ.get("HEALTH_SOURCE", "k8s")
 
 # Compose service name -> Spring Boot server port (container port, not the
-# host-published port). Keep in sync with lab-environment/docker-compose.yml.
+# host-published port). Ports are declared in each service's application.yml
+# (most under `on-profile: docker`) in spring-petclinic-microservices.
 COMPOSE_SERVICE_PORTS = {
     "api-gateway": 8080,
     "customers-service": 8081,
