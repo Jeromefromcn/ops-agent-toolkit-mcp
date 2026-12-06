@@ -7,7 +7,7 @@ MCP server exposing read-only ops tools to an agent troubleshooting the [`lab-en
 - `search_logs(service, keyword, minutes_ago)` → Loki
 - `query_metric(service, metric_name, minutes_ago)` → Prometheus, returns summary stats (mean/peak/threshold), not raw series
 - `get_trace(trace_id)` / `search_traces(service, error_only, minutes_ago)` → Jaeger, formatted as a span tree with per-hop duration
-- `get_service_health(service)` → Consul
+- `get_service_health(service)` → Kubernetes API or Spring Boot Actuator (`HEALTH_SOURCE`)
 - `get_service_config(service)` → Consul KV
 
 Ships with the `@audited` decorator on every tool call (tool name, args, duration, result preview).
