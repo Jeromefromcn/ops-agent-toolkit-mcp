@@ -3,7 +3,8 @@ import asyncio
 import httpx
 import pytest
 
-from tools.discovery import service_health_compose
+from tools import discovery
+from tools.discovery import compose_client, service_health_compose
 
 
 def run(coro):
@@ -132,7 +133,36 @@ def test_unknown_service_is_not_registered_without_http_call():
     }
 
 
-from tools import discovery
+def test_compose_client_uses_the_health_timeout():
+    async def go():
+        async with compose_client() as client:
+            return client.timeout
+
+    assert run(go()) == httpx.Timeout(5.0)
+
+
+@pytest.mark.parametrize(
+    "service,port",
+    [
+        ("api-gateway", 8080),
+        ("customers-service", 8081),
+        ("visits-service", 8082),
+        ("vets-service", 8083),
+    ],
+)
+def test_port_map_entry(service, port):
+    def handler(request):
+        assert str(request.url) == f"http://{service}:{port}/actuator/health"
+        return httpx.Response(200, json={"status": "UP"})
+
+    async def go():
+        async with _client(handler) as client:
+            return await service_health_compose(client, service)
+
+    result = run(go())
+
+    assert result["instances"][0]["port"] == port
+    assert result["instances"][0]["status"] == "passing"
 
 
 def _k8s_empty_client():
