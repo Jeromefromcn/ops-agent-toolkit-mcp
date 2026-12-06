@@ -1,8 +1,9 @@
 import httpx
 
+import settings
 from audit import audited
 from k8s import k8s_client
-from settings import K8S_NAMESPACE
+from settings import COMPOSE_SERVICE_PORTS, HEALTH_TIMEOUT_SECONDS, K8S_NAMESPACE
 
 
 @audited
@@ -11,6 +12,60 @@ async def get_service_health(service: str) -> dict:
     (EndpointSlices + pods): one entry per pod with ready status and restarts."""
     async with k8s_client() as client:
         return await service_health(client, K8S_NAMESPACE, service)
+
+
+def compose_client() -> httpx.AsyncClient:
+    """AsyncClient for compose service DNS, with the short health timeout."""
+    return httpx.AsyncClient(timeout=HEALTH_TIMEOUT_SECONDS)
+
+
+async def service_health_compose(client: httpx.AsyncClient, service: str) -> dict:
+    """One health instance per compose service, from its Actuator endpoint."""
+    port = COMPOSE_SERVICE_PORTS.get(service)
+    if port is None:
+        return {
+            "service": service,
+            "registered": False,
+            "source": "compose",
+            "instance_count": 0,
+            "note": "not a known compose service",
+        }
+
+    error = None
+    status = "critical"
+    try:
+        resp = await client.get(f"http://{service}:{port}/actuator/health")
+    except httpx.HTTPError as exc:
+        # Connection refused and timeouts both land here.
+        error = str(exc)
+    else:
+        if resp.status_code == 200:
+            try:
+                body = resp.json()
+            except ValueError:
+                body = None
+            if isinstance(body, dict) and body.get("status") == "UP":
+                status = "passing"
+
+    instance = {
+        "pod": service,
+        "node": "local",
+        "address": service,
+        "port": port,
+        "status": status,
+        "restart_count": None,
+    }
+    if error is not None:
+        instance["error"] = error
+
+    return {
+        "service": service,
+        "registered": True,
+        "source": "compose",
+        "instance_count": 1,
+        "healthy_instance_count": 1 if status == "passing" else 0,
+        "instances": [instance],
+    }
 
 
 async def service_health(client: httpx.AsyncClient, namespace: str, service: str) -> dict:

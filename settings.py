@@ -15,3 +15,19 @@ HTTP_TIMEOUT_SECONDS = float(os.environ.get("HTTP_TIMEOUT_SECONDS", "10"))
 K8S_API_URL = os.environ.get("K8S_API_URL", "https://kubernetes.default.svc")
 K8S_NAMESPACE = os.environ.get("K8S_NAMESPACE", "lab-environment")
 K8S_SA_DIR = os.environ.get("K8S_SA_DIR", "/var/run/secrets/kubernetes.io/serviceaccount")
+
+# Service health source: "k8s" (in-cluster API) or "compose" (Spring Boot
+# Actuator over compose DNS). Read once at import; k3s leaves it unset.
+HEALTH_SOURCE = os.environ.get("HEALTH_SOURCE", "k8s")
+
+# Compose service name -> Spring Boot server port (container port, not the
+# host-published port). Keep in sync with lab-environment/docker-compose.yml.
+COMPOSE_SERVICE_PORTS = {
+    "api-gateway": 8080,
+    "customers-service": 8081,
+    "vets-service": 8083,
+    "visits-service": 8082,
+}
+
+# Health checks are short; don't let an unreachable service stall the tool.
+HEALTH_TIMEOUT_SECONDS = 5.0
