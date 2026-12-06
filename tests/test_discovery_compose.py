@@ -130,3 +130,51 @@ def test_unknown_service_is_not_registered_without_http_call():
         "instance_count": 0,
         "note": "not a known compose service",
     }
+
+
+from tools import discovery
+
+
+def _k8s_empty_client():
+    def handler(request):
+        assert request.url.path.endswith("/endpointslices")
+        return httpx.Response(200, json={"items": []})
+
+    return httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="https://k8s.test"
+    )
+
+
+def test_compose_source_dispatches_to_actuator(monkeypatch):
+    monkeypatch.setattr(discovery.settings, "HEALTH_SOURCE", "compose")
+    monkeypatch.setattr(
+        discovery, "compose_client", lambda: _respond(json_body={"status": "UP"})
+    )
+
+    result = run(discovery.get_service_health("customers-service"))
+
+    assert result["source"] == "compose"
+    assert result["instances"][0]["status"] == "passing"
+
+
+def test_k8s_source_dispatches_to_kubernetes(monkeypatch):
+    monkeypatch.setattr(discovery.settings, "HEALTH_SOURCE", "k8s")
+    monkeypatch.setattr(discovery, "k8s_client", _k8s_empty_client)
+
+    result = run(discovery.get_service_health("customers-service"))
+
+    assert result == {
+        "service": "customers-service",
+        "registered": False,
+        "source": "kubernetes",
+        "instance_count": 0,
+    }
+
+
+def test_unrecognized_source_falls_back_to_kubernetes(monkeypatch):
+    monkeypatch.setattr(discovery.settings, "HEALTH_SOURCE", "composee")
+    monkeypatch.setattr(discovery, "k8s_client", _k8s_empty_client)
+
+    result = run(discovery.get_service_health("customers-service"))
+
+    assert result["source"] == "kubernetes"

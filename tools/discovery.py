@@ -8,8 +8,16 @@ from settings import COMPOSE_SERVICE_PORTS, HEALTH_TIMEOUT_SECONDS, K8S_NAMESPAC
 
 @audited
 async def get_service_health(service: str) -> dict:
-    """Check a service's instances and readiness as Kubernetes sees them
-    (EndpointSlices + pods): one entry per pod with ready status and restarts."""
+    """Check a service's instances and readiness.
+
+    Kubernetes source: one entry per pod with ready status and restart count
+    (EndpointSlices + pods). Compose source: one entry from the service's Spring
+    Boot Actuator health endpoint. In compose, DOWN can mean an unhealthy
+    dependency rather than this service, and api-gateway's health may aggregate
+    downstream checks."""
+    if settings.HEALTH_SOURCE == "compose":
+        async with compose_client() as client:
+            return await service_health_compose(client, service)
     async with k8s_client() as client:
         return await service_health(client, K8S_NAMESPACE, service)
 
